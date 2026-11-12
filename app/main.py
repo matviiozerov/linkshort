@@ -19,6 +19,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./links.db")
 BASE_URL = os.getenv("BASE_URL", "http://localhost:8000").rstrip("/")
 HASH_SALT = os.getenv("HASH_SALT", "dev-salt")
+APP_VERSION = os.getenv("APP_VERSION", "dev")
 
 ALPHABET = string.ascii_letters + string.digits
 ALIAS_RE = re.compile(r"^[A-Za-z0-9_-]{3,32}$")
@@ -96,7 +97,7 @@ def index():
 def health():
     with engine.connect() as conn:
         conn.execute(text("select 1"))
-    return {"status": "ok"}
+    return {"status": "ok", "version": APP_VERSION}
 
 
 @app.get("/metrics", include_in_schema=False)

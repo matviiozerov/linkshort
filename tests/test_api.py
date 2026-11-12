@@ -1,6 +1,7 @@
 import os
 
-os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")
+if not os.getenv("DATABASE_URL"):
+    os.environ["DATABASE_URL"] = "sqlite:///./test.db"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -22,7 +23,7 @@ def client():
 def test_health(client):
     r = client.get("/health")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok"}
+    assert r.json() == {"status": "ok", "version": "dev"}
 
 
 def test_create_link(client):
