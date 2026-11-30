@@ -7,7 +7,7 @@ resources:
 # у production розгортається той самий образ, що пройшов staging (тег = SHA коміту)
 images:
   - name: ghcr.io/matviiozerov/linkshort
-    newTag: fb0f5273c3ac8f3ec30d30294eab3caa1518e4f9
+    newTag: 5ff54a22cdf44f04c985358480c7168b64a923b2
 configMapGenerator:
   - name: linkshort-config
     behavior: replace

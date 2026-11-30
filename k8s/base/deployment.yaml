@@ -42,6 +42,12 @@ spec:
           livenessProbe:
             tcpSocket: { port: http }
             periodSeconds: 10
+          # ingress-nginx дізнається про видалення пода із запізненням, тому перед
+          # SIGTERM чекаємо кілька секунд, поки под зникне з балансування
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
           resources:
             requests: { cpu: 100m, memory: 128Mi }
             limits: { memory: 256Mi }
