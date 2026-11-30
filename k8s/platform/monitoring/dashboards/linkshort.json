@@ -150,7 +150,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "linkshort:http_5xx_ratio{namespace=\"$namespace\"} or vector(0)",
+          "expr": "sum(linkshort:http_5xx_ratio{namespace=\"$namespace\"}) or vector(0)",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
