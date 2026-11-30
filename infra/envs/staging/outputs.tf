@@ -10,8 +10,14 @@ output "db_endpoint" {
   value = module.rds.endpoint
 }
 
-output "db_secret_arn" {
-  value = module.rds.master_user_secret_arn
+output "secret_names" {
+  description = "Ключі для ExternalSecret у k8s/overlays"
+  value       = module.secrets.secret_names
+}
+
+output "external_secrets_role_arn" {
+  description = "Анотація eks.amazonaws.com/role-arn для ServiceAccount External Secrets"
+  value       = aws_iam_role.external_secrets.arn
 }
 
 output "name_servers" {

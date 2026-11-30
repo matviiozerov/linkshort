@@ -8,6 +8,8 @@ resources:
   - service.yaml
   - ingress.yaml
   - hpa.yaml
+  - external-secret.yaml
+  - servicemonitor.yaml
 configMapGenerator:
   - name: linkshort-config
     literals:

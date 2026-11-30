@@ -28,3 +28,9 @@ variable "github_repository" {
   type        = string
   default     = "matviiozerov/linkshort"
 }
+
+variable "db_password_version" {
+  description = "Збільшити, щоб згенерувати новий пароль бази (RDS і секрет оновляться разом)"
+  type        = number
+  default     = 1
+}

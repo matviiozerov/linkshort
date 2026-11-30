@@ -90,3 +90,10 @@ resource "aws_eks_node_group" "default" {
 
   depends_on = [aws_iam_role_policy_attachment.node]
 }
+
+# OIDC-провайдер кластера: поди отримують IAM-роль через свій ServiceAccount (IRSA)
+resource "aws_iam_openid_connect_provider" "cluster" {
+  url            = aws_eks_cluster.this.identity[0].oidc[0].issuer
+  client_id_list = ["sts.amazonaws.com"]
+  tags           = var.tags
+}

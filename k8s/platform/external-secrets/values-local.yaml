@@ -1,0 +1,5 @@
+# minikube: замість AWS - LocalStack на хост-машині
+installCRDs: true
+extraEnv:
+  - name: AWS_SECRETSMANAGER_ENDPOINT
+    value: http://host.minikube.internal:4566

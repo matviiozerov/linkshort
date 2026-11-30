@@ -1,0 +1,15 @@
+# застосовується після встановлення чарта (потрібні CRD PrometheusRule)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources:
+  - secrets.yaml
+  - prometheusrule.yaml
+configMapGenerator:
+  - name: linkshort-dashboard
+    files:
+      - dashboards/linkshort.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"

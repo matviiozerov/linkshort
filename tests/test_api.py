@@ -94,3 +94,18 @@ def test_metrics(client):
     assert r.status_code == 200
     assert "links_created_total" in r.text
     assert "redirects_total" in r.text
+
+
+def test_unhandled_error_counted_as_5xx(client, monkeypatch):
+    from sqlalchemy.exc import OperationalError
+
+    import app.main as main
+
+    def broken(*args, **kwargs):
+        raise OperationalError("select 1", {}, Exception("database is down"))
+
+    monkeypatch.setattr(main, "Session", broken)
+    r = TestClient(app, raise_server_exceptions=False).get("/anycode")
+    assert r.status_code == 500
+    metrics = client.get("/metrics").text
+    assert 'http_request_duration_seconds_count{method="GET",path="/{code}",status="500"} 1.0' in metrics

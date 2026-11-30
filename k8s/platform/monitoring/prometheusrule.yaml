@@ -1,0 +1,51 @@
+# одні правила на всі середовища: вирази групують за namespace,
+# тому staging і production в одному кластері не дублюють алерти
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: linkshort
+spec:
+  groups:
+    - name: linkshort
+      rules:
+        - record: linkshort:redirect_latency_seconds:p95
+          expr: |
+            histogram_quantile(0.95, sum by (namespace, le) (
+              rate(http_request_duration_seconds_bucket{path="/{code}", method="GET"}[5m])))
+        - record: linkshort:http_5xx_ratio
+          expr: |
+            sum by (namespace) (rate(http_request_duration_seconds_count{status=~"5.."}[5m]))
+            / sum by (namespace) (rate(http_request_duration_seconds_count[5m]))
+
+        - alert: LinkShortDown
+          # перша частина спрацьовує, коли подів немає взагалі (тоді й up не існує)
+          expr: |
+            kube_deployment_status_replicas_available{deployment="linkshort", namespace=~"linkshort-.*"} == 0
+            or sum by (namespace) (up{job="linkshort"}) == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "LinkShort недоступний ({{ $labels.namespace }})"
+            description: "Немає жодного доступного пода або Prometheus не може зібрати з них метрики."
+        - alert: LinkShortSlowRedirects
+          expr: linkshort:redirect_latency_seconds:p95 > 0.1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "p95 редіректу {{ $value | humanizeDuration }} ({{ $labels.namespace }})"
+            description: "Вимога ТЗ: p95 редіректу не більше 100 мс."
+        - alert: LinkShortHigh5xx
+          expr: linkshort:http_5xx_ratio > 0.01
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $value | humanizePercentage }} відповідей 5xx ({{ $labels.namespace }})"
+        - alert: LinkShortPodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{container="app", namespace=~"linkshort-.*"}[15m]) > 2
+          labels:
+            severity: warning
+          annotations:
+            summary: "Под {{ $labels.pod }} перезапускається"

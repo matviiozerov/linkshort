@@ -5,6 +5,7 @@ resources:
   - namespace.yaml
   - ../../base
   - postgres.yaml
+  - postgres-secret.yaml
 images:
   - name: ghcr.io/matviiozerov/linkshort
     newTag: 5ff54a22cdf44f04c985358480c7168b64a923b2
@@ -13,13 +14,16 @@ configMapGenerator:
     behavior: replace
     literals:
       - BASE_URL=http://staging.linkshort.local
-# secrets.env не комітиться, приклад у secrets.env.example
-secretGenerator:
-  - name: linkshort-secrets
-    envs: [secrets.env]
-  - name: postgres-secrets
-    envs: [postgres.env]
+# секрети створює External Secrets з AWS Secrets Manager (infra/modules/secrets)
 patches:
+  - target: { kind: ExternalSecret, name: linkshort-secrets }
+    patch: |
+      - op: replace
+        path: /spec/dataFrom/0/extract/key
+        value: linkshort/staging/db
+      - op: replace
+        path: /spec/dataFrom/1/extract/key
+        value: linkshort/staging/app
   - target: { kind: Ingress, name: linkshort }
     patch: |
       - op: replace

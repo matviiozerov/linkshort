@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.10"
+  required_version = ">= 1.11" # ephemeral-ресурси і write-only аргументи
 
   # bucket і region задаються в backend.hcl, щоб той самий код працював з іншим акаунтом
   backend "s3" {
@@ -12,6 +12,10 @@ terraform {
     aws = {
       source  = "hashicorp/aws"
       version = "~> 5.0"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.7"
     }
   }
 }

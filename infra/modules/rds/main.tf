@@ -34,8 +34,10 @@ resource "aws_db_instance" "this" {
 
   db_name  = "linkshort"
   username = "linkshort"
-  # пароль генерує RDS і кладе в Secrets Manager, у коді й tfvars його немає
-  manage_master_user_password = true
+  # пароль генерується в середовищі і пишеться в той самий секрет, який читає
+  # External Secrets; write-only, тому в state його немає
+  password_wo         = var.password
+  password_wo_version = var.password_version
 
   db_subnet_group_name   = aws_db_subnet_group.this.name
   vpc_security_group_ids = [aws_security_group.db.id]

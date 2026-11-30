@@ -1,0 +1,7 @@
+# EKS: оператор отримує IAM-роль через IRSA, ключів доступу в кластері немає
+installCRDs: true
+serviceAccount:
+  name: external-secrets
+  annotations:
+    # terraform output external_secrets_role_arn (infra/envs/staging)
+    eks.amazonaws.com/role-arn: arn:aws:iam::ACCOUNT_ID:role/linkshort-staging-external-secrets

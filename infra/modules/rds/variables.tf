@@ -16,6 +16,17 @@ variable "allowed_security_group_ids" {
   type        = list(string)
 }
 
+variable "password" {
+  type      = string
+  ephemeral = true
+}
+
+variable "password_version" {
+  description = "Збільшити разом з db_secret_version у модулі secrets, щоб змінити пароль"
+  type        = number
+  default     = 1
+}
+
 variable "instance_class" {
   type    = string
   default = "db.t4g.micro"

@@ -13,8 +13,16 @@ configMapGenerator:
     behavior: replace
     literals:
       - BASE_URL=https://lnk.example.com
-# секрет linkshort-secrets (DATABASE_URL на RDS, HASH_SALT) створює External Secrets (етап 5)
+# linkshort-secrets (DATABASE_URL на RDS, HASH_SALT) створює External Secrets
 patches:
+  - target: { kind: ExternalSecret, name: linkshort-secrets }
+    patch: |
+      - op: replace
+        path: /spec/dataFrom/0/extract/key
+        value: linkshort/production/db
+      - op: replace
+        path: /spec/dataFrom/1/extract/key
+        value: linkshort/production/app
   - target: { kind: Deployment, name: linkshort }
     patch: |
       - op: replace

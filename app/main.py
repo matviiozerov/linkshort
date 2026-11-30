@@ -70,13 +70,17 @@ app = FastAPI(title="LinkShort", lifespan=lifespan)
 @app.middleware("http")
 async def measure(request: Request, call_next):
     start = time.perf_counter()
-    response = await call_next(request)
-    route = request.scope.get("route")
-    path = route.path if route else "unknown"
-    REQUEST_TIME.labels(request.method, path, response.status_code).observe(
-        time.perf_counter() - start
-    )
-    return response
+    # необроблений виняток (наприклад, база недоступна) доходить сюди без відповіді,
+    # а клієнт отримує 500 - його теж треба порахувати, інакше алерт на 5xx мовчить
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        route = request.scope.get("route")
+        path = route.path if route else "unknown"
+        REQUEST_TIME.labels(request.method, path, status).observe(time.perf_counter() - start)
 
 
 class LinkIn(BaseModel):

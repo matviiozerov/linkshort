@@ -1,0 +1,67 @@
+# kube-prometheus-stack для LinkShort
+# helm upgrade --install monitoring prometheus-community/kube-prometheus-stack \
+#   -n monitoring --create-namespace -f k8s/platform/monitoring/values.yaml
+
+# control plane в EKS керований і назовні метрик не віддає (у minikube те саме),
+# тож ці цілі завжди були б down і давали хибні алерти
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    # підхоплювати ServiceMonitor і PrometheusRule з будь-якого namespace,
+    # а не лише з міткою release=monitoring
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    retention: 15d
+    resources:
+      requests: { cpu: 200m, memory: 512Mi }
+
+grafana:
+  # логін і пароль створює External Secrets (секрет grafana-admin)
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  # дашборди з ConfigMap з міткою grafana_dashboard=1
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      searchNamespace: monitoring
+
+alertmanager:
+  alertmanagerSpec:
+    # монтується в /etc/alertmanager/secrets/alertmanager-telegram/
+    secrets: [alertmanager-telegram]
+  config:
+    route:
+      receiver: telegram
+      group_by: [alertname, namespace]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      routes:
+        # Watchdog горить завжди, це перевірка самого ланцюжка алертів
+        - receiver: "null"
+          matchers: ['alertname = "Watchdog"']
+        - receiver: "null"
+          matchers: ['alertname = "InfoInhibitor"']
+    receivers:
+      - name: "null"
+      - name: telegram
+        telegram_configs:
+          - bot_token_file: /etc/alertmanager/secrets/alertmanager-telegram/bot_token
+            chat_id: -1001234567890 # id групи команди, тут тестове значення
+            send_resolved: true
+            parse_mode: HTML
+            message: |-
+              {{ if eq .Status "firing" }}🔥{{ else }}✅{{ end }} <b>{{ .CommonLabels.alertname }}</b> {{ .Status }}
+              {{ range .Alerts }}{{ .Annotations.summary }}
+              {{ end }}

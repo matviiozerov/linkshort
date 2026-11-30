@@ -1,0 +1,63 @@
+# promtool test rules: rules.yaml - це spec з prometheusrule.yaml,
+# CI витягує його через yq перед запуском
+rule_files:
+  - rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  # 2 помилки на 100 запитів = 2%, поріг 1% протягом 5 хвилин
+  - interval: 1m
+    input_series:
+      - series: 'http_request_duration_seconds_count{namespace="linkshort-prod", method="GET", path="/{code}", status="307"}'
+        values: '0+98x20'
+      - series: 'http_request_duration_seconds_count{namespace="linkshort-prod", method="GET", path="/{code}", status="500"}'
+        values: '0+2x20'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: LinkShortHigh5xx
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: LinkShortHigh5xx
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              namespace: linkshort-prod
+            exp_annotations:
+              summary: "2% відповідей 5xx (linkshort-prod)"
+
+  # поди зникли: up більше немає, але kube-state-metrics показує 0 доступних
+  - interval: 1m
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{namespace="linkshort-staging", deployment="linkshort"}'
+        values: '2 2 2 0 0 0 0'
+      - series: 'up{job="linkshort", namespace="linkshort-staging", pod="linkshort-1"}'
+        values: '1 1 1 stale'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: LinkShortDown
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: LinkShortDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              namespace: linkshort-staging
+              deployment: linkshort
+            exp_annotations:
+              summary: "LinkShort недоступний (linkshort-staging)"
+              description: "Немає жодного доступного пода або Prometheus не може зібрати з них метрики."
+
+  # швидкі редіректи алерт не запускають
+  - interval: 1m
+    input_series:
+      - series: 'http_request_duration_seconds_bucket{namespace="linkshort-prod", method="GET", path="/{code}", status="307", le="0.05"}'
+        values: '0+100x20'
+      - series: 'http_request_duration_seconds_bucket{namespace="linkshort-prod", method="GET", path="/{code}", status="307", le="0.1"}'
+        values: '0+100x20'
+      - series: 'http_request_duration_seconds_bucket{namespace="linkshort-prod", method="GET", path="/{code}", status="307", le="+Inf"}'
+        values: '0+100x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: LinkShortSlowRedirects
+        exp_alerts: []
