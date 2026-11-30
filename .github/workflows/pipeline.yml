@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       app: ${{ steps.filter.outputs.app }}
+      infra: ${{ steps.filter.outputs.infra }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -34,7 +35,32 @@ jobs:
               - 'Dockerfile'
               - 'docker-compose.yml'
               - 'nginx/**'
+              - 'tests/postman/**'
+              - 'tests/k6/**'
               - '.github/workflows/**'
+            infra:
+              - 'infra/**'
+              - '.github/workflows/pipeline.yml'
+
+  # без облікових даних AWS: перевіряємо формат і синтаксис, backend не підключаємо
+  terraform:
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [infra/bootstrap, infra/envs/staging]
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17"
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
 
   lint:
     needs: changes

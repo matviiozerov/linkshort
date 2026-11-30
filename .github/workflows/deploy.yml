@@ -49,6 +49,29 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           ./scripts/smoke.sh http://localhost:8000 "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+      # реліз не йде далі, якщо хоч одна перевірка колекції впала
+      - name: Newman smoke tests
+        run: |
+          npx --yes newman@6 run tests/postman/linkshort.postman_collection.json \
+            -e tests/postman/staging.postman_environment.json \
+            --env-var baseUrl=http://localhost:8000 \
+            --env-var expectedVersion="$GITHUB_SHA" \
+            --reporters cli,junit --reporter-junit-export newman.xml
+      # навантажувальний тест лише в staging: production не навантажуємо штучними переходами
+      - name: k6 load test
+        if: inputs.environment == 'staging'
+        run: |
+          docker run --rm -i --network host -e BASE_URL=http://localhost:8000 \
+            --user "$(id -u)" -v "$PWD:/work" -w /work \
+            grafana/k6:1.4.2 run --quiet --summary-export=k6-summary.json - < tests/k6/load.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tests-${{ inputs.environment }}
+          path: |
+            newman.xml
+            k6-summary.json
+          if-no-files-found: ignore
       - name: Logs
         if: failure()
         run: docker logs app

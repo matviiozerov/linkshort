@@ -1,0 +1,145 @@
+{
+  "info": {
+    "name": "LinkShort smoke",
+    "description": "Смоук-тести після розгортання: стан, створення посилання, редірект, статистика",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "protocolProfileBehavior": {
+    "followRedirects": false
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('статус 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('база доступна', () => pm.expect(body.status).to.eql('ok'));",
+              "const expected = pm.environment.get('expectedVersion') || pm.collectionVariables.get('expectedVersion');",
+              "if (expected) {",
+              "  pm.test('розгорнута очікувана версія', () => pm.expect(body.version).to.eql(expected));",
+              "}",
+              "pm.test('відповідь швидша за 500 мс', () => pm.expect(pm.response.responseTime).to.be.below(500));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create link",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/links",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"url\": \"https://example.com/newman\", \"alias\": \"smoke-{{$timestamp}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('статус 201', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test('аліас застосовано', () => pm.expect(body.code).to.match(/^smoke-\\d+$/));",
+              "pm.test('short_url містить код', () => pm.expect(body.short_url).to.include(body.code));",
+              "pm.collectionVariables.set('code', body.code);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Duplicate alias",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/links",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"url\": \"https://example.com/other\", \"alias\": \"{{code}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('зайнятий аліас дає 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Redirect",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "User-Agent", "value": "newman-smoke" }],
+        "url": "{{baseUrl}}/{{code}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('статус 307', () => pm.response.to.have.status(307));",
+              "pm.test('Location веде на оригінал', () => pm.expect(pm.response.headers.get('Location')).to.eql('https://example.com/newman'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stats",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/links/{{code}}/stats"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('статус 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('перехід зараховано', () => pm.expect(body.clicks).to.eql(1));",
+              "pm.test('один унікальний відвідувач', () => pm.expect(body.unique_visitors).to.eql(1));",
+              "pm.test('пристрій desktop', () => pm.expect(body.devices.desktop).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown code",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/no-such-code-{{$randomInt}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('невідомий код дає 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "code", "value": "" },
+    { "key": "expectedVersion", "value": "" }
+  ]
+}
