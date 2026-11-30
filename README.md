@@ -39,3 +39,5 @@ docker compose up --build
 | `deploy.yml` | reusable workflow розгортання: піднімає образ з PostgreSQL і проганяє `scripts/smoke.sh` |
 
 Якщо змінилась лише документація, конвеєр зупиняється після job `changes`.
+
+Для `deploy.yml` потрібен секрет `HASH_SALT` (Settings → Secrets and variables → Actions) і середовища `staging` та `production`.
