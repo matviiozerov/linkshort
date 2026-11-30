@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: linkshort-staging
+resources:
+  - namespace.yaml
+  - ../../base
+  - postgres.yaml
+images:
+  - name: ghcr.io/matviiozerov/linkshort
+    newTag: fb0f5273c3ac8f3ec30d30294eab3caa1518e4f9
+configMapGenerator:
+  - name: linkshort-config
+    behavior: replace
+    literals:
+      - BASE_URL=http://staging.linkshort.local
+# secrets.env не комітиться, приклад у secrets.env.example
+secretGenerator:
+  - name: linkshort-secrets
+    envs: [secrets.env]
+  - name: postgres-secrets
+    envs: [postgres.env]
+patches:
+  - target: { kind: Ingress, name: linkshort }
+    patch: |
+      - op: replace
+        path: /spec/rules/0/host
+        value: staging.linkshort.local

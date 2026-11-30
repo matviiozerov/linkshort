@@ -7,8 +7,9 @@ FROM python:3.12-slim
 WORKDIR /srv
 COPY --from=build /install /usr/local
 COPY app ./app
-RUN useradd --create-home appuser
-USER appuser
+# числовий UID: kubelet з runAsNonRoot не може перевірити користувача за іменем
+RUN useradd --create-home --uid 10001 appuser
+USER 10001
 ARG APP_VERSION=dev
 ENV PYTHONUNBUFFERED=1 APP_VERSION=$APP_VERSION
 EXPOSE 8000

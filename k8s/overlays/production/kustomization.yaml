@@ -1,0 +1,35 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: linkshort-prod
+resources:
+  - namespace.yaml
+  - ../../base
+# у production розгортається той самий образ, що пройшов staging (тег = SHA коміту)
+images:
+  - name: ghcr.io/matviiozerov/linkshort
+    newTag: fb0f5273c3ac8f3ec30d30294eab3caa1518e4f9
+configMapGenerator:
+  - name: linkshort-config
+    behavior: replace
+    literals:
+      - BASE_URL=https://lnk.example.com
+# секрет linkshort-secrets (DATABASE_URL на RDS, HASH_SALT) створює External Secrets (етап 5)
+patches:
+  - target: { kind: Deployment, name: linkshort }
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 3
+  - target: { kind: HorizontalPodAutoscaler, name: linkshort }
+    patch: |
+      - op: replace
+        path: /spec/minReplicas
+        value: 3
+      - op: replace
+        path: /spec/maxReplicas
+        value: 10
+  - target: { kind: Ingress, name: linkshort }
+    patch: |
+      - op: replace
+        path: /spec/rules/0/host
+        value: lnk.example.com
