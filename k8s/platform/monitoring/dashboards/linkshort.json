@@ -204,7 +204,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(links_created_total{namespace=\"$namespace\"}[24h]))",
+          "expr": "round(sum(increase(links_created_total{namespace=\"$namespace\"}[24h])))",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -214,7 +214,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "short",
+          "decimals": 0
         },
         "overrides": []
       },
