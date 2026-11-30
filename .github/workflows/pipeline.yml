@@ -32,6 +32,8 @@ jobs:
               - 'requirements*.txt'
               - 'pyproject.toml'
               - 'Dockerfile'
+              - 'docker-compose.yml'
+              - 'nginx/**'
               - '.github/workflows/**'
 
   lint:
@@ -94,8 +96,28 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: pytest -v
 
+  # весь стек (db + app + nginx) піднімається однією командою і проходить смоук-тест
+  compose:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose up
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait
+      - name: Smoke test through nginx
+        run: ./scripts/smoke.sh http://localhost:8080
+      - name: Logs
+        if: failure()
+        run: docker compose logs
+      - name: Compose down
+        if: always()
+        run: docker compose down -v
+
   build:
-    needs: [lint, test]
+    needs: [lint, test, compose]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:

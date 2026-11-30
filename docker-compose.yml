@@ -12,18 +12,35 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
 
   app:
     build: .
+    image: linkshort:local
     environment:
       DATABASE_URL: postgresql+psycopg://linkshort:${POSTGRES_PASSWORD}@db:5432/linkshort
-      BASE_URL: ${BASE_URL:-http://localhost:8000}
+      BASE_URL: ${BASE_URL:-http://localhost:8080}
       HASH_SALT: ${HASH_SALT}
-    ports:
-      - "${APP_PORT:-8000}:8000"
+    # порт назовні не відкриваємо, запити йдуть лише через proxy
+    expose:
+      - "8000"
     depends_on:
       db:
         condition: service_healthy
+    restart: unless-stopped
+
+  proxy:
+    image: nginx:1.27-alpine
+    ports:
+      - "${APP_PORT:-8080}:80"
+    # монтуємо каталог, а не файл: bind mount одного файлу тримається за inode,
+    # і після редагування конфіга контейнер бачить стару версію
+    volumes:
+      - ./nginx:/etc/nginx/conf.d:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   pgdata:

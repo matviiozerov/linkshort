@@ -26,16 +26,16 @@ uvicorn app.main:app --reload
 
 ```bash
 cp .env.example .env
-docker compose up --build
+docker compose up -d --build --wait
 ```
 
-Сервіс буде доступний на http://localhost:8000.
+Сервіс буде доступний на http://localhost:8080. Стек складається з трьох контейнерів: `db` (PostgreSQL 16 з томом `pgdata`), `app` (FastAPI, порт назовні не відкритий) і `proxy` (Nginx, єдина точка входу). `proxy` стартує лише після того, як `app` пройде HEALTHCHECK, а `/metrics` назовні не віддається.
 
 ## CI/CD
 
 | Workflow | Що робить |
 |---|---|
-| `pipeline.yml` | changes (paths-filter) → lint + test (матриця Python 3.11-3.13 × SQLite/PostgreSQL) → build (образ у GHCR) → deploy-staging → deploy-production (лише main, з затвердженням) |
+| `pipeline.yml` | changes (paths-filter) → lint + test (матриця Python 3.11-3.13 × SQLite/PostgreSQL) + compose (стек через Nginx і смоук-тест) → build (образ у GHCR) → deploy-staging → deploy-production (лише main, з затвердженням) |
 | `deploy.yml` | reusable workflow розгортання: піднімає образ з PostgreSQL і проганяє `scripts/smoke.sh` |
 
 Якщо змінилась лише документація, конвеєр зупиняється після job `changes`.
