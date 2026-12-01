@@ -29,3 +29,9 @@ patches:
       - op: replace
         path: /spec/rules/0/host
         value: staging.linkshort.local
+  # у staging навантаження лише від тестів, 3 реплік достатньо
+  - target: { kind: HorizontalPodAutoscaler, name: linkshort }
+    patch: |
+      - op: replace
+        path: /spec/maxReplicas
+        value: 3

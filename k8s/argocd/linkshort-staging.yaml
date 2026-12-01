@@ -1,0 +1,50 @@
+# staging розгортається з гілки develop: кожен коміт у k8s/overlays/staging
+# ArgoCD сам застосовує в кластер, ручних kubectl apply більше немає
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: linkshort-staging
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/matviiozerov/linkshort.git
+    targetRevision: develop
+    path: k8s/overlays/staging
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: linkshort-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - RespectIgnoreDifferences=true
+  # кількість реплік змінює HPA, інакше застосунок постійно був би OutOfSync,
+  # а selfHeal відкочував би масштабування
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: linkshort
+      jsonPointers:
+        - /spec/replicas
+---
+# правила алертів, дашборд і секрети моніторингу
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring-config
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/matviiozerov/linkshort.git
+    targetRevision: develop
+    path: k8s/platform/monitoring
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

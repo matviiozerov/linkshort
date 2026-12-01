@@ -103,3 +103,12 @@ Prometheus збирає `/metrics` через ServiceMonitor з `k8s/base`. Да
 | LinkShortPodRestarting | понад 2 перезапуски за 15 хв |
 
 Alertmanager надсилає їх у Telegram, токен бота береться з `linkshort/<середовище>/telegram`.
+
+## GitOps (ArgoCD)
+
+Staging і конфігурація моніторингу розгортаються ArgoCD з гілки `develop`: застосунки описані в `k8s/argocd/`, синхронізація автоматична з `prune` і `selfHeal`. Зміна в `k8s/overlays/staging` потрапляє в кластер після коміту, без ручного `kubectl apply`. `spec.replicas` деплойменту ігнорується, бо ним керує HPA.
+
+```bash
+kubectl apply -f k8s/argocd/linkshort-staging.yaml
+argocd app list
+```
